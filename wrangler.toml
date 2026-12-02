@@ -1,0 +1,20 @@
+name = "yetu-pharmacy-system"
+main = "mpesa-worker/index.js"
+account_id = "0123627158662d9787fbcaed50687469"
+compatibility_date = "2026-12-01"
+workers_dev = true
+keep_vars = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+not_found_handling = "404-page"
+
+[[kv_namespaces]]
+binding = "PAYMENTS"
+id = "0c34f005b8014517af91835e2b692ef5"
+
+[[routes]]
+pattern = "yetupharmacare.startechafrica.co.ke/api/*"
+zone_name = "startechafrica.co.ke"

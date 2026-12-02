@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+   <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -260,6 +260,10 @@
     .mpesa-prompt .value{font-weight:700;font-size:14px;color:#0f172a}
     .mpesa-prompt .btn-mpesa{background:#16a34a;color:#fff;border:none;padding:6px 18px;border-radius:30px;font-weight:700;font-size:13px;cursor:pointer}
     .mpesa-prompt .btn-mpesa:hover{background:#15803d}
+    .mpesa-status{display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-size:11px}
+    .mpesa-status.show{display:block}
+    .mpesa-status.error{background:#fee2e2;color:#b91c1c}
+    .mpesa-status.success{background:#dcfce7;color:#15803d}
     .drug-badge{display:inline-block;padding:1px 8px;border-radius:12px;font-size:8px;font-weight:600;margin:1px 2px}
     .drug-badge.controlled{background:#fee2e2;color:#b91c1c}
     .drug-badge.generic{background:#dbeafe;color:#2563eb}
@@ -318,15 +322,15 @@
     <p class="sub">Smart Pharmacy · Clinic · Laboratory</p>
     <div id="loginError" class="error-msg"></div>
     <div id="loginForm" class="login-form">
-      <div class="form-group"><label>Username</label><input type="text" id="loginUsername" placeholder="Username"></div>
       <div class="form-group">
-        <label>Password</label>
+        <label for="loginPassword">Admin or staff server password</label>
         <div class="password-wrapper">
-          <input type="password" id="loginPassword" placeholder="Password">
+          <input type="password" id="loginPassword" autocomplete="current-password" maxlength="512" placeholder="Server sign-in password">
           <button class="toggle-password" onclick="togglePassword('loginPassword', this)" type="button"><i class="fas fa-eye"></i></button>
         </div>
       </div>
-      <button class="btn-login" onclick="handleLogin()"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+      <button class="btn-login" id="appLoginBtn" onclick="handleLogin()"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+      <p style="text-align:center;margin-top:10px;font-size:11px;color:#64748b;">Use the password configured for your server account. Access is verified securely by the server.</p>
       <div style="text-align:center;margin-top:12px;font-size:12px;color:#64748b;">Licensed Software · Yetu Pharmcare</div>
     </div>
   </div>
@@ -415,24 +419,13 @@
           </div>
 
           <div id="mpesaPrompt" class="mpesa-prompt">
-            <div class="row"><span class="label">📱 M-Pesa STK Push</span></div>
-            <div class="row"><span class="label">Till Number:</span><span class="value">4776548</span></div>
+            <div class="row"><span class="label">📱 Daraja STK Push</span></div>
             <div class="row"><span class="label">Amount:</span><span class="value" id="mpesaAmount">KES 0.00</span></div>
             <div class="row"><span class="label">Customer:</span><input type="text" id="mpesaCustomer" placeholder="Phone number (e.g. 0712345678)" style="flex:1;padding:6px 10px;border:2px solid #e2e8f0;border-radius:8px;font-size:12px;min-width:140px;"></div>
-            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-              <button class="btn-mpesa" onclick="triggerMpesaSTK()"><i class="fas fa-bolt"></i> Send STK Push</button>
-              <button class="btn-warning" onclick="checkMpesaStatus()" style="display:none;padding:6px 12px;font-size:12px;" title="Check status"><i class="fas fa-redo"></i> Check</button>
-            </div>
-            <div style="font-size:10px;color:#64748b;margin-top:4px;">Simulated STK push – customer receives prompt on phone</div>
-            <!-- M-Pesa Waiting Screen -->
-            <div id="mpesaWaiting" class="mpesa-prompt" style="background:#fff3e0;border-color:#ff9800;display:none;">
-              <div class="row"><span class="label">📱 STK Push Sent</span></div>
-              <div class="row"><span class="label">Reference:</span><span class="value" id="mpesaPaymentReference"></span></div>
-              <div class="row"><span class="label">Status:</span><span class="value" id="mpesaStatus"></span></div>
-              <div class="row"><span class.="label">Till Number:</span><span class="value">4776548</span></div>
-              <div style="font-size:11px;color:#64748b;margin-top:4px;">Waiting for customer to complete M-Pesa payment...</div>
-              <button class="btn-warning" onclick="checkMpesaStatus()" style="margin-top:8px;padding:6px 12px;font-size:12px;" title="Check status"><i class="fas fa-redo"></i> Check Status</button>
-            </div>
+            <button type="button" class="btn-mpesa" id="sendMpesaSTKBtn" onclick="triggerMpesaSTK()"><i class="fas fa-bolt"></i> Send STK Push</button>
+            <button type="button" class="btn btn-sm btn-warning" id="checkMpesaStatusBtn" onclick="checkMpesaStatus()" hidden>Check status</button>
+            <div id="mpesaStatus" class="mpesa-status show" role="status" aria-live="polite">Configure Daraja credentials in Settings. Production STK prompts charge the customer.</div>
+            <div style="font-size:10px;color:#64748b;margin-top:4px;">Confirm the customer and amount before sending a production prompt.</div>
           </div>
           <div style="margin-top:4px;">
             <div class="form-group" style="margin-bottom:4px;"><input type="text" id="posCustomer" placeholder="👤 Customer name" style="padding:6px 10px;font-size:12px;"></div>
@@ -750,6 +743,38 @@
         <div class="form-group"><label>VAT Rate (%)</label><input type="number" id="vatRate" value="0" style="max-width:100px;" step="0.01"></div>
         <button class="btn btn-blue" onclick="saveSettings()"><i class="fas fa-save"></i> Save</button>
       </div>
+      <div style="border-top:1px solid #f1f5f9;padding-top:14px;margin-top:14px;">
+        <h3 style="font-size:14px;color:#0f172a;margin-bottom:8px;"><i class="fas fa-mobile-alt" style="color:#0b6e4f;"></i> Daraja M-Pesa</h3>
+        <p style="font-size:12px;color:#64748b;margin-bottom:10px;">App and payment access share a server-authenticated session. Daraja credentials are sent over HTTPS and encrypted on the server, never saved in this browser or returned to the page. Sessions expire after 12 hours.</p>
+        <p style="font-size:12px;color:#64748b;margin-bottom:10px;">Customer STK Push uses the Buy Goods flow. Enter the Agent number, its linked Store/Till number, and the Lipa Na M-Pesa Online passkey issued for that Agent.</p>
+        <div id="mpesaSettingsStatus" class="mpesa-status show" role="status" aria-live="polite">Checking protected payment settings...</div>
+        <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:10px 0;">
+          <div class="form-group" style="margin:0;">
+            <label for="mpesaServerPassword">M-Pesa server password</label>
+            <input id="mpesaServerPassword" type="password" autocomplete="current-password" maxlength="512" placeholder="Enter your server password">
+          </div>
+          <button class="btn btn-blue" id="mpesaLoginBtn" type="button" onclick="loginMpesa()"><i class="fas fa-lock"></i> Sign in</button>
+          <button class="btn btn-blue" id="mpesaLogoutBtn" type="button" onclick="logoutMpesa()" hidden>Sign out</button>
+        </div>
+        <div class="form-group">
+          <label for="mpesaEnvironment">Daraja environment</label>
+          <select id="mpesaEnvironment" autocomplete="off" style="max-width:260px;" disabled>
+            <option value="production" selected>Production (real customer payments)</option>
+            <option value="sandbox">Sandbox (test only)</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="mpesaConsumerKey">Consumer Key</label><input id="mpesaConsumerKey" type="password" autocomplete="new-password" maxlength="512" placeholder="Enter to configure or rotate" disabled></div>
+        <div class="form-group"><label for="mpesaConsumerSecret">Consumer Secret</label><input id="mpesaConsumerSecret" type="password" autocomplete="new-password" maxlength="512" placeholder="Enter to configure or rotate" disabled></div>
+        <div class="form-group"><label for="mpesaAgentNumber">Agent Number</label><input id="mpesaAgentNumber" type="text" autocomplete="off" maxlength="10" inputmode="numeric" value="4776548" disabled></div>
+        <div class="form-group"><label for="mpesaStoreNumber">Store Number / Buy Goods Till</label><input id="mpesaStoreNumber" type="text" autocomplete="off" maxlength="10" inputmode="numeric" value="5433892" disabled></div>
+        <div class="form-group"><label for="mpesaPasskey">Lipa Na M-Pesa Passkey</label><input id="mpesaPasskey" type="password" autocomplete="new-password" maxlength="512" placeholder="Enter to configure or rotate" disabled></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-success" id="saveMpesaCredentialsBtn" type="button" onclick="saveMpesaCredentials()" disabled><i class="fas fa-lock"></i> Verify and save credentials</button>
+          <button class="btn btn-blue" id="checkMpesaConnectionBtn" type="button" onclick="checkMpesaConnection()" disabled>Check connection</button>
+          <button class="btn btn-danger" id="deleteMpesaCredentialsBtn" type="button" onclick="deleteMpesaCredentials()" disabled>Remove credentials</button>
+        </div>
+        <p style="font-size:11px;color:#b91c1c;margin-top:8px;">Saving production credentials checks OAuth only; it does not send an STK prompt. Live prompts can debit customers.</p>
+      </div>
       <div style="border-top:1px solid #f1f5f9;padding-top:14px;">
         <h3 style="font-size:14px;color:#0f172a;margin-bottom:8px;"><i class="fas fa-database" style="color:#0b6e4f;"></i> Data Management</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -780,7 +805,7 @@
 
   <div id="labModal" class="modal"><div class="modal-content"><span class="modal-close" onclick="document.getElementById('labModal').classList.remove('show')">&times;</span><h2 id="labModalTitle">New Lab Test</h2><form onsubmit="saveLabTest();return false;"><input type="hidden" id="labId"><div class="form-group"><label>Patient Name *</label><input type="text" id="labPatientName" list="labPatientList" required placeholder="Patient name"><datalist id="labPatientList"></datalist></div><div class="form-group"><label>Test Type *</label><select id="labTestType" required><option value="Blood Count">Blood Count</option><option value="Malaria Test">Malaria Test</option><option value="Urinalysis">Urinalysis</option><option value="Liver Function">Liver Function</option><option value="Kidney Function">Kidney Function</option><option value="Thyroid Test">Thyroid Test</option><option value="COVID-19">COVID-19</option><option value="Other">Other</option></select></div><div class="form-group"><label>Requested By</label><input type="text" id="labRequestedBy" placeholder="Doctor name"></div><div class="form-group"><label>Notes</label><textarea id="labNotes" rows="2" placeholder="Additional notes..."></textarea></div><div class="form-group"><label>Status</label><select id="labStatus"><option value="pending">Pending</option><option value="in-progress">In Progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div><div class="form-group"><label>Results</label><textarea id="labResults" rows="2" placeholder="Test results..."></textarea></div><button type="submit" class="btn"><i class="fas fa-save"></i> Save Test</button></form></div></div>
 
-  <div id="userModal" class="modal"><div class="modal-content"><span class="modal-close" onclick="document.getElementById('userModal').classList.remove('show')">&times;</span><h2 id="userModalTitle">Add User</h2><form onsubmit="saveUser();return false;"><input type="hidden" id="userId"><div class="form-group"><label>Full Name *</label><input type="text" id="userFullName" required></div><div class="form-group"><label>Username *</label><input type="text" id="userUsername" required></div><div class="form-group"><label>Email</label><input type="email" id="userEmail"></div><div class="form-group"><label>Phone</label><input type="text" id="userPhone"></div><div class="form-group"><label>Role *</label><select id="userRole"><option value="cashier">Cashier</option><option value="pharmacist">Pharmacist</option><option value="lab">Lab Technician</option><option value="doctor">Doctor</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div><div class="form-group"><label>Password *</label><input type="password" id="userPassword" required placeholder="Min 8 chars"></div><div class="form-group"><label>Status</label><select id="userStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></div><button type="submit" class="btn"><i class="fas fa-save"></i> Save</button></form></div></div>
+  <div id="userModal" class="modal"><div class="modal-content"><span class="modal-close" onclick="document.getElementById('userModal').classList.remove('show')">&times;</span><h2 id="userModalTitle">Add User</h2><form onsubmit="saveUser();return false;"><input type="hidden" id="userId"><div class="form-group"><label>Full Name *</label><input type="text" id="userFullName" required></div><div class="form-group"><label>Username *</label><input type="text" id="userUsername" required></div><div class="form-group"><label>Email</label><input type="email" id="userEmail"></div><div class="form-group"><label>Phone</label><input type="text" id="userPhone"></div><div class="form-group"><label>Role *</label><select id="userRole"><option value="cashier">Cashier</option><option value="pharmacist">Pharmacist</option><option value="lab">Lab Technician</option><option value="doctor">Doctor</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div><div class="form-group"><label>Status</label><select id="userStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></div><p style="font-size:11px;color:#64748b;">User profiles are for display only. Sign-in permissions are managed by the server.</p><button type="submit" class="btn"><i class="fas fa-save"></i> Save</button></form></div></div>
 
   <div id="toast" class="toast"><span id="toastMessage"></span></div>
 </div>
@@ -1206,10 +1231,9 @@ function togglePassword(inputId, btn) {
     else { input.type = 'password'; btn.innerHTML = '<i class="fas fa-eye"></i>'; }
 }
 
-const SINGLE_USER = { id: 'user_imoelvis', fullName: 'IMOELVIS', username: 'IMOELVIS', password: 'IMOELVIS99', email: 'imoelvis@yetupharmcare.com', phone: '0740289362', role: 'admin', status: 'active', pharmacy: 'Yetu Pharmcare', verified: true };
+const SINGLE_USER = { id: 'user_imoelvis', fullName: 'IMOELVIS', username: 'IMOELVIS', email: 'imoelvis@yetupharmcare.com', phone: '0740289362', role: 'admin', status: 'active', pharmacy: 'Yetu Pharmcare', verified: true };
 let users = [SINGLE_USER];
 let currentUser = null;
-let loginAttempts = 0;
 let products = [];
 let cart = [];
 let labTests = [];
@@ -1221,14 +1245,214 @@ let batches = [];
 let customSaleDate = null;
 let revenueInsightVisible = false;
 let negotiatedPrices = {};
+let mpesaPendingPaymentId = null;
+let mpesaPendingAmount = 0;
+let mpesaPendingCartFingerprint = '';
+let mpesaVerifiedPayment = null;
+let mpesaPollTimer = null;
+const MPESA_API_ORIGIN = 'https://yetupharmacare.startechafrica.co.ke';
+const MPESA_PAYMENT_HOST = 'yetupharmacare.startechafrica.co.ke';
+
+function isMpesaProtectedHost(){
+    return window.location.hostname.toLowerCase() === MPESA_PAYMENT_HOST;
+}
+
+function mpesaEndpoint(path){
+    if(!isMpesaProtectedHost()){
+        throw new Error('Open Yetu Pharmcare on its protected custom domain to manage or use M-Pesa.');
+    }
+    return MPESA_API_ORIGIN + '/api/mpesa' + path;
+}
+
+function setMpesaSettingsStatus(message, type){
+    const status = document.getElementById('mpesaSettingsStatus');
+    status.textContent = message;
+    status.className = 'mpesa-status show' + (type ? ' ' + type : '');
+}
+
+function setMpesaControls(role){
+    const authenticated = role === 'admin' || role === 'staff';
+    const isAdmin = role === 'admin';
+    document.getElementById('mpesaServerPassword').disabled = authenticated;
+    document.getElementById('mpesaLoginBtn').hidden = authenticated;
+    document.getElementById('mpesaLogoutBtn').hidden = !authenticated;
+    ['mpesaEnvironment', 'mpesaConsumerKey', 'mpesaConsumerSecret', 'mpesaAgentNumber', 'mpesaStoreNumber', 'mpesaPasskey', 'saveMpesaCredentialsBtn', 'deleteMpesaCredentialsBtn'].forEach(id => {
+        document.getElementById(id).disabled = !isAdmin;
+    });
+    document.getElementById('checkMpesaConnectionBtn').disabled = !authenticated;
+}
+
+async function loadMpesaSettings(){
+    if(!isMpesaProtectedHost()){
+        setMpesaSettingsStatus('M-Pesa setup is available only on the protected Yetu Pharmcare custom domain.', 'error');
+        setMpesaControls(null);
+        return;
+    }
+
+    try{
+        const sessionResponse = await fetch(mpesaEndpoint('/auth/session'), {credentials:'same-origin', cache:'no-store'});
+        if(!sessionResponse.ok){
+            setMpesaControls(null);
+            setMpesaSettingsStatus('Sign in with your M-Pesa server password to manage payment settings or send STK prompts.');
+            return;
+        }
+        const session = await sessionResponse.json();
+        if(!session.authenticated){
+            setMpesaControls(null);
+            setMpesaSettingsStatus('Sign in with your M-Pesa server password to manage payment settings or send STK prompts.');
+            return;
+        }
+        setMpesaControls(session.role);
+        const response = await fetch(mpesaEndpoint('/credentials'), {credentials:'same-origin', cache:'no-store'});
+        const result = await response.json();
+        if(!response.ok) throw new Error(result.error || 'Could not load protected payment settings');
+        document.getElementById('deleteMpesaCredentialsBtn').disabled = session.role !== 'admin' || !result.configured;
+        if(result.configured){
+            document.getElementById('mpesaEnvironment').value = result.environment;
+            setMpesaSettingsStatus('Signed in as ' + session.role + '. Daraja credentials are configured for ' + result.environment + '. Secret values are not readable here.', 'success');
+        }else if(result.requiresUpdate){
+            setMpesaSettingsStatus('Update the saved Daraja credentials with the Agent and Store numbers before sending Buy Goods STK.', 'error');
+        }else{
+            setMpesaSettingsStatus(session.role === 'admin'
+                ? 'Signed in as administrator. No Daraja credentials are configured; enter and verify them to save.'
+                : 'Signed in as staff. Daraja credentials have not been configured by an administrator.');
+        }
+    }catch(error){
+        setMpesaControls(null);
+        document.getElementById('deleteMpesaCredentialsBtn').disabled = true;
+        setMpesaSettingsStatus(error.message || 'Protected payment settings are unavailable.', 'error');
+    }
+}
+
+async function loginMpesa(){
+    if(!isMpesaProtectedHost()){
+        setMpesaSettingsStatus('Open Yetu Pharmcare on its protected custom domain before signing in for payment access.', 'error');
+        return;
+    }
+    const button = document.getElementById('mpesaLoginBtn');
+    const passwordInput = document.getElementById('mpesaServerPassword');
+    const password = passwordInput.value;
+    if(!password){
+        setMpesaSettingsStatus('Enter your M-Pesa server password.', 'error');
+        return;
+    }
+    button.disabled = true;
+    setMpesaSettingsStatus('Signing in to protected payment services...');
+    try{
+        const response = await fetch(mpesaEndpoint('/auth/login'), {
+            method:'POST',
+            credentials:'same-origin',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({password})
+        });
+        const result = await response.json();
+        if(!response.ok || !result.success) throw new Error(result.error || 'M-Pesa sign-in failed');
+        passwordInput.value = '';
+        setAuthenticatedUser(result.role);
+        await loadMpesaSettings();
+    }catch(error){
+        setMpesaControls(null);
+        setMpesaSettingsStatus(error.message || 'M-Pesa sign-in failed.', 'error');
+    }finally{
+        passwordInput.value = '';
+        button.disabled = false;
+    }
+}
+
+async function logoutMpesa(){ await handleLogout(); }
+
+async function saveMpesaCredentials(){
+    if(!adminGuard('configure Daraja credentials')) return;
+    if(!isMpesaProtectedHost()){
+        setMpesaSettingsStatus('Open Yetu Pharmcare on its protected custom domain before entering credentials.', 'error');
+        return;
+    }
+
+    const credentials = {
+        environment: document.getElementById('mpesaEnvironment').value,
+        consumerKey: document.getElementById('mpesaConsumerKey').value.trim(),
+        consumerSecret: document.getElementById('mpesaConsumerSecret').value.trim(),
+        agentNumber: document.getElementById('mpesaAgentNumber').value.trim(),
+        storeNumber: document.getElementById('mpesaStoreNumber').value.trim(),
+        passkey: document.getElementById('mpesaPasskey').value.trim()
+    };
+    if(Object.values(credentials).some(value => !value)){
+        setMpesaSettingsStatus('Enter Consumer Key, Consumer Secret, Agent number, Store number, and passkey. Existing secrets are never displayed; re-enter them when rotating credentials.', 'error');
+        return;
+    }
+
+    const button = document.getElementById('saveMpesaCredentialsBtn');
+    button.disabled = true;
+    setMpesaSettingsStatus('Checking Daraja OAuth and encrypting credentials on the server...');
+    try{
+        const response = await fetch(mpesaEndpoint('/credentials'), {
+            method:'PUT',
+            credentials:'same-origin',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(credentials)
+        });
+        const result = await response.json();
+        if(!response.ok || !result.success) throw new Error(result.error || 'Daraja credential verification failed');
+        document.getElementById('mpesaConsumerKey').value = '';
+        document.getElementById('mpesaConsumerSecret').value = '';
+        document.getElementById('mpesaAgentNumber').value = '4776548';
+        document.getElementById('mpesaStoreNumber').value = '5433892';
+        document.getElementById('mpesaPasskey').value = '';
+        document.getElementById('deleteMpesaCredentialsBtn').disabled = false;
+        setMpesaSettingsStatus('Daraja credentials verified and encrypted on the server for ' + result.environment + '.', 'success');
+    }catch(error){
+        setMpesaSettingsStatus(error.message || 'Could not verify or save Daraja credentials.', 'error');
+    }finally{
+        button.disabled = false;
+    }
+}
+
+async function checkMpesaConnection(){
+    if(!isMpesaProtectedHost()){
+        setMpesaSettingsStatus('Open Yetu Pharmcare on its protected custom domain before checking Daraja.', 'error');
+        return;
+    }
+    const button = document.getElementById('checkMpesaConnectionBtn');
+    button.disabled = true;
+    setMpesaSettingsStatus('Checking Daraja OAuth. This will not send an STK prompt.');
+    try{
+        const response = await fetch(mpesaEndpoint('/health'), {credentials:'same-origin', cache:'no-store'});
+        const result = await response.json();
+        if(!response.ok || !result.success) throw new Error(result.error || 'Daraja connection check failed');
+        setMpesaSettingsStatus('Daraja ' + result.environment + ' OAuth is working. No payment prompt was sent.', 'success');
+    }catch(error){
+        setMpesaSettingsStatus(error.message || 'Daraja connection check failed.', 'error');
+    }finally{
+        button.disabled = false;
+    }
+}
+
+async function deleteMpesaCredentials(){
+    if(!adminGuard('remove Daraja credentials')) return;
+    if(!isMpesaProtectedHost()) return;
+    if(!confirm('Remove the encrypted Daraja credentials from the server?')) return;
+    const button = document.getElementById('deleteMpesaCredentialsBtn');
+    button.disabled = true;
+    try{
+        const response = await fetch(mpesaEndpoint('/credentials'), {
+            method:'DELETE',
+            credentials:'same-origin'
+        });
+        const result = await response.json();
+        if(!response.ok || !result.success) throw new Error(result.error || 'Could not remove Daraja credentials');
+        document.getElementById('mpesaEnvironment').value = 'production';
+        setMpesaSettingsStatus('Daraja credentials removed from the server.', 'success');
+    }catch(error){
+        button.disabled = false;
+        setMpesaSettingsStatus(error.message || 'Could not remove Daraja credentials.', 'error');
+    }
+}
 
 function generateId(){return 'id_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);}
 function formatCurrency(value){const amount=Number(value)||0; return 'KES '+amount.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function formatDate(value){if(!value)return '—';const d=new Date(value);if(Number.isNaN(d.getTime()))return value;return d.toLocaleDateString('en-KE',{year:'numeric',month:'short',day:'numeric'});}
 function formatShortDate(value){if(!value)return '—';const d=new Date(value);if(Number.isNaN(d.getTime()))return value;return d.toLocaleDateString('en-KE',{day:'2-digit',month:'short',year:'2-digit'});}
 function showToast(message,type='info'){ const toast=document.getElementById('toast'); const messageEl=document.getElementById('toastMessage'); if(!toast||!messageEl){return;} messageEl.textContent=message; toast.className='toast show ' + (type || 'info'); clearTimeout(showToast.timer); showToast.timer=setTimeout(()=>{toast.className='toast';},2600); }
-function findUser(u,p){return users.find(user => user.username === u && user.password === p && user.status === 'active');}
-
 // ===== NEGOTIATION CONTROLS =====
 function toggleNegotiation() {
     const controls = document.getElementById('negotiationControls');
@@ -1404,19 +1628,97 @@ function clearBackdate() {
 }
 
 // ===== LOGIN =====
-function handleLogin(){
-    const username = document.getElementById('loginUsername').value.trim();
-    const password = document.getElementById('loginPassword').value.trim();
-    const errorEl = document.getElementById('loginError');
-    errorEl.className='error-msg';
-    if(!username || !password){errorEl.textContent='Please enter both fields';errorEl.className='error-msg show';return;}
-    const user = findUser(username,password);
-    if(!user){ loginAttempts++; errorEl.textContent='❌ Wrong username or password. Attempt '+loginAttempts+'/5'; errorEl.className='error-msg show'; if(loginAttempts>=5){ errorEl.textContent='Too many attempts. Locked 30s.'; document.getElementById('loginUsername').disabled = true; document.getElementById('loginPassword').disabled = true; setTimeout(()=>{document.getElementById('loginUsername').disabled=false;document.getElementById('loginPassword').disabled=false;loginAttempts=0;errorEl.textContent='';errorEl.className='error-msg';},30000); } return; }
-    if(!user.verified){errorEl.textContent='⚠️ Account not verified. Contact developer.';errorEl.className='error-msg show';return;}
-    loginAttempts=0; currentUser = user; document.getElementById('loginPage').style.display='none'; document.getElementById('appContainer').className='app-container show'; document.getElementById('currentUserDisplay').textContent=user.fullName; document.getElementById('currentRoleDisplay').textContent=user.role.charAt(0).toUpperCase()+user.role.slice(1); loadPharmacySettings(); updatePharmacyDisplay(); showToast('Welcome '+user.fullName+'!','success'); initApp();
+function setAuthenticatedUser(role){
+    if(!['admin', 'staff'].includes(role)) throw new Error('The server returned an invalid account role');
+    const fullName = role === 'admin' ? 'Administrator' : 'Staff';
+    currentUser = {id: 'server-' + role, fullName, username: role, role, status: 'active', verified: true};
+    document.getElementById('currentUserDisplay').textContent = fullName;
+    document.getElementById('currentRoleDisplay').textContent = role.charAt(0).toUpperCase() + role.slice(1);
 }
 
-function handleLogout(){currentUser=null;document.getElementById('appContainer').className='app-container';document.getElementById('loginPage').style.display='flex';showToast('Logged out');}
+function showAuthenticatedApp(role){
+    setAuthenticatedUser(role);
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('appContainer').className = 'app-container show';
+    loadPharmacySettings();
+    updatePharmacyDisplay();
+    initApp();
+}
+
+function showLoginError(message){
+    const errorEl = document.getElementById('loginError');
+    errorEl.textContent = message;
+    errorEl.className = 'error-msg show';
+}
+
+async function restoreAppSession(){
+    try{
+        const response = await fetch(mpesaEndpoint('/auth/session'), {credentials: 'same-origin', cache: 'no-store'});
+        if(response.status === 401) return;
+        const result = await response.json();
+        if(!response.ok || !result.success || !result.authenticated) {
+            throw new Error(result.error || 'Could not verify the server session');
+        }
+        showAuthenticatedApp(result.role);
+    }catch(error){
+        showLoginError(error.message || 'Server sign-in is unavailable. Try again.');
+    }
+}
+
+async function handleLogin(){
+    const passwordInput = document.getElementById('loginPassword');
+    const button = document.getElementById('appLoginBtn');
+    const errorEl = document.getElementById('loginError');
+    const password = passwordInput.value;
+    errorEl.className = 'error-msg';
+    if(!password){
+        showLoginError('Enter your server sign-in password.');
+        return;
+    }
+    button.disabled = true;
+    try{
+        const response = await fetch(mpesaEndpoint('/auth/login'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({password})
+        });
+        const result = await response.json();
+        if(!response.ok || !result.success) throw new Error(result.error || 'Server sign-in failed');
+        showAuthenticatedApp(result.role);
+        showToast('Signed in as ' + result.role + '.', 'success');
+    }catch(error){
+        showLoginError(error.message || 'Server sign-in failed.');
+    }finally{
+        passwordInput.value = '';
+        button.disabled = false;
+    }
+}
+
+async function handleLogout(){
+    try{
+        const response = await fetch(mpesaEndpoint('/auth/logout'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {'Content-Type': 'application/json'},
+            body: '{}'
+        });
+        const result = await response.json();
+        if(!response.ok || !result.success) throw new Error(result.error || 'Could not sign out');
+        currentUser = null;
+        document.getElementById('appContainer').className = 'app-container';
+        document.getElementById('loginPage').style.display = 'flex';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginError').className = 'error-msg';
+        setMpesaControls(null);
+        setMpesaSettingsStatus('You have signed out of the application.');
+        showToast('Logged out');
+    }catch(error){
+        showToast(error.message || 'Could not sign out securely.', 'error');
+    }
+}
 
 // ===== PHARMACY SETTINGS =====
 function loadPharmacySettings() {
@@ -1454,12 +1756,12 @@ function loadUsers(){
             '</div></div>'; 
     }).join(''); 
 }
-function openUserModal(user){ if(!adminGuard('manage users')) return; const modal=document.getElementById('userModal'); document.getElementById('userModalTitle').textContent=user?'Edit User':'Add User'; document.getElementById('userId').value=user?user.id:''; document.getElementById('userFullName').value=user?user.fullName:''; document.getElementById('userUsername').value=user?user.username:''; document.getElementById('userEmail').value=user?user.email||'':''; document.getElementById('userPhone').value=user?user.phone||'':''; document.getElementById('userRole').value=user?user.role:'cashier'; document.getElementById('userPassword').value=''; document.getElementById('userPassword').required=!user; document.getElementById('userStatus').value=user?user.status:'active'; modal.classList.add('show'); }
-function saveUser(){ if(!adminGuard('save user')) return; const id=document.getElementById('userId').value||generateId(); const fullName=document.getElementById('userFullName').value.trim(); const username=document.getElementById('userUsername').value.trim(); const email=document.getElementById('userEmail').value.trim(); const phone=document.getElementById('userPhone').value.trim(); const role=document.getElementById('userRole').value; const password=document.getElementById('userPassword').value.trim(); const status=document.getElementById('userStatus').value; if(!fullName||!username){showToast('Fill required fields','error');return;} if(!password){showToast('Password required','error');return;} if(password.length<8){showToast('Password 8+ chars','error');return;} const existing=users.find(u=>u.username===username&&u.id!==id); if(existing){showToast('Username taken','error');return;} const user={id,fullName,username,password:password,email:email||undefined,phone:phone||undefined,role,status,pharmacy:document.getElementById('shopName').value||'Yetu Pharmcare',verified:true}; const idx=users.findIndex(u=>u.id===id); if(idx>=0){ user.password = password || users[idx].password; users[idx]=user;showToast('User updated!','success');} else {users.push(user);showToast('User added! Credentials: '+username+' / '+password,'success');} document.getElementById('userModal').classList.remove('show'); loadUsers(); saveUsersToStorage(); }
+function openUserModal(user){ if(!adminGuard('manage users')) return; const modal=document.getElementById('userModal'); document.getElementById('userModalTitle').textContent=user?'Edit User':'Add User'; document.getElementById('userId').value=user?user.id:''; document.getElementById('userFullName').value=user?user.fullName:''; document.getElementById('userUsername').value=user?user.username:''; document.getElementById('userEmail').value=user?user.email||'':''; document.getElementById('userPhone').value=user?user.phone||'':''; document.getElementById('userRole').value=user?user.role:'cashier'; document.getElementById('userStatus').value=user?user.status:'active'; modal.classList.add('show'); }
+function saveUser(){ if(!adminGuard('save user')) return; const id=document.getElementById('userId').value||generateId(); const fullName=document.getElementById('userFullName').value.trim(); const username=document.getElementById('userUsername').value.trim(); const email=document.getElementById('userEmail').value.trim(); const phone=document.getElementById('userPhone').value.trim(); const role=document.getElementById('userRole').value; const status=document.getElementById('userStatus').value; if(!fullName||!username){showToast('Fill required fields','error');return;} const existing=users.find(u=>u.username===username&&u.id!==id); if(existing){showToast('Username taken','error');return;} const user={id,fullName,username,email:email||undefined,phone:phone||undefined,role,status,pharmacy:document.getElementById('shopName').value||'Yetu Pharmcare',verified:true}; const idx=users.findIndex(u=>u.id===id); if(idx>=0){users[idx]=user;showToast('User updated!','success');} else {users.push(user);showToast('User added!','success');} document.getElementById('userModal').classList.remove('show'); loadUsers(); saveUsersToStorage(); }
 function editUser(id){const user=users.find(u=>u.id===id);if(user)openUserModal(user);}
 function deleteUser(id){if(!adminGuard('delete user')) return;if(id === 'user_imoelvis'){showToast('Cannot delete primary admin','error');return;}if(!confirm('Delete this user?'))return;users=users.filter(u=>u.id!==id);saveUsersToStorage();loadUsers();showToast('User deleted','success');}
-function saveUsersToStorage(){localStorage.setItem('yetu_users',JSON.stringify(users));}
-function loadUsersFromStorage(){ const stored=localStorage.getItem('yetu_users'); if(stored){ const parsed=JSON.parse(stored); const hasMain = parsed.some(u=>u.username === 'IMOELVIS'); if(hasMain) users = parsed; else users = [SINGLE_USER, ...parsed]; saveUsersToStorage(); } }
+function saveUsersToStorage(){const safeUsers=users.map(user=>{const {password,...profile}=user;return profile;});localStorage.setItem('yetu_users',JSON.stringify(safeUsers));}
+function loadUsersFromStorage(){ const stored=localStorage.getItem('yetu_users'); if(stored){ const parsed=JSON.parse(stored); if(!Array.isArray(parsed)) throw new Error('Saved user profiles are invalid'); const safeUsers=parsed.filter(user=>user&&typeof user==='object').map(user=>{const {password,...profile}=user;return profile;}); const hasMain = safeUsers.some(u=>u.username === 'IMOELVIS'); users = hasMain ? safeUsers : [SINGLE_USER, ...safeUsers]; saveUsersToStorage(); } }
 
 // ===== EXPENSES =====
 function saveExpense(){ if(!adminGuard('save expense')) return; const type = document.getElementById('expenseType').value; const amount = parseFloat(document.getElementById('expenseAmount').value); const desc = document.getElementById('expenseDesc').value.trim(); if(!type || !amount || amount <= 0){ showToast('Please fill expense details','error'); return; } const expense = { id: generateId(), type: type, amount: amount, description: desc, date: new Date().toISOString() }; db.add('expenses', expense).then(()=>{ showToast('Expense saved!','success'); document.getElementById('expenseType').value='lunch'; document.getElementById('expenseAmount').value=''; document.getElementById('expenseDesc').value=''; loadExpensesForDate(new Date().toISOString().split('T')[0]); loadExpensesPeriod('daily'); }).catch(()=> showToast('Error saving expense','error')); }
@@ -1815,10 +2117,142 @@ function renderCart(){
 
 function clearCart(){if(cart.length===0)return;if(!confirm('Clear cart?'))return;cart=[];negotiatedPrices={};document.getElementById('negotiationControls').classList.remove('show');document.getElementById('creditCustomerForm').classList.remove('show');renderCart();showToast('Cart cleared');}
 function holdTransaction(){if(cart.length===0){showToast('Cart empty','error');return;}const holds=JSON.parse(localStorage.getItem('yetu_holds')||'[]');holds.push({id:'HOLD-'+Date.now().toString(36).toUpperCase(),cart:JSON.parse(JSON.stringify(cart)),negotiatedPrices:JSON.parse(JSON.stringify(negotiatedPrices)),customer:document.getElementById('posCustomer').value||'Walk-in',timestamp:new Date().toISOString()});localStorage.setItem('yetu_holds',JSON.stringify(holds));cart=[];negotiatedPrices={};document.getElementById('negotiationControls').classList.remove('show');renderCart();document.getElementById('posCustomer').value='';showToast('Transaction held','success');}
-function showMpesaPrompt(){ const method = document.getElementById('paymentMethod')?.value; const prompt = document.getElementById('mpesaPrompt'); if (method === 'mpesa' && cart.length > 0) { const total = calculateCartTotal(); document.getElementById('mpesaAmount').textContent = formatCurrency(total); document.getElementById('mpesaTillNumber').textContent = '4776548'; prompt.classList.add('show'); document.getElementById('mpesaPaymentReference').textContent = ''; document.getElementById('mpesaStatus').textContent = ''; } else { prompt.classList.remove('show'); } }
-function triggerMpesaSTK(){ if (!navigator.onLine) { showToast('⚠️ Offline mode: M-Pesa requires internet connectivity. Please connect and try again.', 'warning'); return; } const customer = document.getElementById('mpesaCustomer').value.trim(); if (!customer || customer.length < 10) { showToast('Please enter a valid phone number (e.g. 0712345678)','error'); return; } const total = calculateCartTotal(); // Show waiting screen and initiate STK Push through backend showMpesaPrompt(); document.getElementById('sendMpesaSTKBtn').disabled = false; document.getElementById('mpesaWaiting').classList.add('show'); document.getElementById('mpesaWaiting').classList.remove('hide'); document.getElementById('mpesaCustomer').disabled = true; fetch('/api/mpesa/stkpush', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phoneNumber: customer, amount: total }) }).then(response => response.json()).then(data => { if (data.success) { localStorage.setItem('mpesaPendingPaymentId', data.paymentId); document.getElementById('mpesaPaymentReference').textContent = data.paymentId; document.getElementById('mpesaStatus').textContent = 'Pending customer confirmation...'; document.getElementById('sendMpesaSTKBtn').disabled = true; startMpesaStatusPolling(data.paymentId); } else { showToast('STK Push failed: ' + (data.error || 'Unknown error'), 'error'); document.getElementById('mpesaWaiting').classList.add('hide'); document.getElementById('sendMpesaSTKBtn').disabled = false; document.getElementById('mpesaCustomer').disabled = false; } }).catch(error => { console.error('STK Push error:', error); showToast('STK Push connection error', 'error'); document.getElementById('mpesaWaiting').classList.add('hide'); document.getElementById('sendMpesaSTKBtn').disabled = false; document.getElementById('mpesaCustomer').disabled = false; }); }
-function checkMpesaStatus(){ const paymentId = localStorage.getItem('mpesaPendingPaymentId'); if (paymentId) { startMpesaStatusPolling(paymentId); } else { showToast('No pending M-Pesa payment found', 'warning'); } }
-function startMpesaStatusPolling(paymentId){ let attempts = 0; const maxAttempts = 20; const waitTime = 3000; // 3 seconds const interval = setInterval(() => { fetch('/api/mpesa/status/' + paymentId, { method: 'GET' }).then(response => response.json()).then(data => { if (data.status) { clearInterval(interval); const statusDiv = document.getElementById('mpesaStatus'); const statusBtn = document.querySelector('.btn-warning[onclick*=\"checkMpesaStatus\"]'); if (data.status === 'successful') { statusDiv.textContent = 'Payment successful!'; showToast('M-Pesa payment received successfully', 'success'); } else if (data.status === 'failed') { statusDiv.textContent = 'Payment failed: ' + (data.resultDescription || ''); showToast('M-Pesa payment failed', 'error'); } else if (data.status === 'pending') { statusDiv.textContent = 'Pending customer confirmation...'; } else if (data.status === 'cancelled') { statusDiv.textContent = 'Payment cancelled by customer'; showToast('M-Pesa payment cancelled', 'warning'); } } }).catch(error => { console.error('Status check error:', error); }); attempts++; if (attempts >= maxAttempts) { clearInterval(interval); showToast('Status check timed out', 'error'); }, waitTime); }
+function showMpesaPrompt(){
+    const method = document.getElementById('paymentMethod')?.value;
+    const prompt = document.getElementById('mpesaPrompt');
+    if (method === 'mpesa' && cart.length > 0) {
+        document.getElementById('mpesaAmount').textContent = formatCurrency(Math.ceil(calculateCartTotal()));
+        prompt.classList.add('show');
+    } else {
+        prompt.classList.remove('show');
+    }
+}
+
+function getMpesaCartFingerprint(){
+    return JSON.stringify(cart.map(item => [
+        item.productId || item.id,
+        item.quantity,
+        negotiatedPrices[item.id] !== undefined ? negotiatedPrices[item.id] : item.price
+    ]));
+}
+
+function setMpesaStatus(message, type){
+    const status = document.getElementById('mpesaStatus');
+    status.textContent = message;
+    status.className = 'mpesa-status show' + (type ? ' ' + type : '');
+}
+
+function formatMpesaDiagnostic(result, fallback){
+    const details = [];
+    if(result && result.resultCode !== undefined && result.resultCode !== null){
+        details.push('Safaricom code ' + result.resultCode);
+    }
+    if(result && typeof result.resultDescription === 'string' && result.resultDescription){
+        details.push(result.resultDescription);
+    }
+    return details.length ? fallback + ' (' + details.join(': ') + ')' : fallback;
+}
+
+function resetMpesaState(){
+    if(mpesaPollTimer){ clearTimeout(mpesaPollTimer); mpesaPollTimer = null; }
+    mpesaPendingPaymentId = null;
+    mpesaPendingAmount = 0;
+    mpesaPendingCartFingerprint = '';
+    mpesaVerifiedPayment = null;
+    document.getElementById('sendMpesaSTKBtn').disabled = false;
+    document.getElementById('checkMpesaStatusBtn').hidden = true;
+    document.getElementById('mpesaCustomer').disabled = false;
+    document.getElementById('paymentMethod').disabled = false;
+}
+
+async function triggerMpesaSTK(){
+    if(mpesaPendingPaymentId){ showToast('An M-Pesa payment is already pending','warning'); return; }
+    if(document.getElementById('paymentMethod').value !== 'mpesa' || cart.length === 0){ showToast('Select M-Pesa and add items first','error'); return; }
+
+    const customer = document.getElementById('mpesaCustomer').value.trim();
+    if(!/^(?:\+?254|0)(?:7|1)\d{8}$/.test(customer)){ showToast('Enter a valid Kenyan mobile number','error'); return; }
+
+    const amount = Math.ceil(calculateCartTotal());
+    if(!Number.isSafeInteger(amount) || amount < 1 || amount > 150000){ showToast('M-Pesa amount must be between KES 1 and KES 150,000','error'); return; }
+
+    const sendButton = document.getElementById('sendMpesaSTKBtn');
+    sendButton.disabled = true;
+    document.getElementById('checkMpesaStatusBtn').hidden = true;
+    document.getElementById('mpesaCustomer').disabled = true;
+    document.getElementById('paymentMethod').disabled = true;
+    document.getElementById('paymentAmount').value = String(amount);
+    setMpesaStatus('Requesting a Daraja STK prompt. Production prompts charge the customer.');
+
+    try{
+        const response = await fetch(mpesaEndpoint('/stkpush'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({phoneNumber:customer, amount:amount})
+        });
+        const result = await response.json();
+        if(!response.ok || !result.success || !result.paymentId){
+            throw new Error(formatMpesaDiagnostic(result, result.error || 'Daraja STK request was not accepted'));
+        }
+
+        mpesaPendingPaymentId = result.paymentId;
+        mpesaPendingAmount = amount;
+        mpesaPendingCartFingerprint = getMpesaCartFingerprint();
+        setMpesaStatus('STK prompt accepted. Waiting for the Daraja callback.');
+        document.getElementById('checkMpesaStatusBtn').hidden = false;
+        checkMpesaStatus();
+    }catch(error){
+        console.error('Daraja STK request failed:', error);
+        setMpesaStatus(error.message || 'Daraja STK request failed', 'error');
+        showToast('Daraja STK request failed','error');
+        resetMpesaState();
+    }
+}
+
+async function checkMpesaStatus(){
+    if(!mpesaPendingPaymentId){ showToast('No pending M-Pesa payment','warning'); return; }
+    if(mpesaPollTimer){ clearTimeout(mpesaPollTimer); mpesaPollTimer = null; }
+
+    try{
+        const response = await fetch(mpesaEndpoint('/status/' + encodeURIComponent(mpesaPendingPaymentId)), {credentials:'same-origin'});
+        const result = await response.json();
+        if(!response.ok){ throw new Error(result.error || 'Could not check M-Pesa status'); }
+
+        if(result.status === 'successful'){
+            if(Number(result.amount) !== mpesaPendingAmount){
+                setMpesaStatus('Payment amount did not match this sale. Do not complete the sale; contact support.', 'error');
+                return;
+            }
+            mpesaVerifiedPayment = {
+                checkoutRequestId: mpesaPendingPaymentId,
+                receiptNumber: result.receiptNumber || '',
+                amount: Number(result.amount),
+                cartFingerprint: mpesaPendingCartFingerprint
+            };
+            document.getElementById('paymentAmount').value = String(mpesaVerifiedPayment.amount);
+            setMpesaStatus('Payment confirmed by Daraja. Recording the sale.', 'success');
+            document.getElementById('checkMpesaStatusBtn').hidden = true;
+            processPayment();
+            return;
+        }
+
+        if(result.status === 'failed' || result.status === 'cancelled'){
+            const message = result.status === 'cancelled' ? 'Payment was cancelled.' : 'Payment failed.';
+            setMpesaStatus(formatMpesaDiagnostic(result, message), 'error');
+            showToast('M-Pesa payment ' + result.status,'warning');
+            resetMpesaState();
+            return;
+        }
+
+        setMpesaStatus('Payment is pending customer confirmation.');
+        mpesaPollTimer = setTimeout(checkMpesaStatus, 3000);
+    }catch(error){
+        console.error('M-Pesa status check failed:', error);
+        setMpesaStatus(error.message || 'Could not check M-Pesa status. Use Check status to retry.', 'error');
+        document.getElementById('checkMpesaStatusBtn').hidden = false;
+        mpesaPollTimer = setTimeout(checkMpesaStatus, 5000);
+    }
+}
 function updateSelectedCustomerInfo(){ /* same */ }
 function syncPaymentInputForMethod(){ /* same */ }
 
@@ -1837,7 +2271,7 @@ function getOriginalCartTotal(){
 }
 
 // ===== PAYMENT PROCESSING =====
-function processPayment(verifiedPayment){
+function processPayment(){
     if(cart.length===0){showToast('Cart empty','error');return;}
     if(!currentUser){showToast('Please login','error');return;}
     
@@ -1859,6 +2293,17 @@ function processPayment(verifiedPayment){
     const total = actualSubtotal + vat;
     
     const method=document.getElementById('paymentMethod').value;
+    if(method==='mpesa'){
+        if(!mpesaVerifiedPayment || mpesaVerifiedPayment.amount !== Math.ceil(total)){
+            showToast('Complete and confirm the Daraja STK prompt before recording this sale','error');
+            return;
+        }
+        if(mpesaVerifiedPayment.cartFingerprint !== getMpesaCartFingerprint()){
+            showToast('The cart changed while M-Pesa was pending. Reconcile the payment before recording this sale.','error');
+            return;
+        }
+        document.getElementById('paymentAmount').value=String(mpesaVerifiedPayment.amount);
+    }
     let customerName=document.getElementById('posCustomer').value.trim();
     const customerSelect=document.getElementById('customerSelect');
     const customerId=customerSelect?customerSelect.value:'';
@@ -1907,6 +2352,8 @@ function processPayment(verifiedPayment){
         method:method,
         cashier:currentUser?currentUser.fullName:'Unknown',
         receiptNumber:getNextReceiptNumber(),
+        mpesaCheckoutRequestId:method==='mpesa'?mpesaVerifiedPayment.checkoutRequestId:undefined,
+        mpesaReceiptNumber:method==='mpesa'?mpesaVerifiedPayment.receiptNumber:undefined,
         items:cart.map(item => {
             const price = negotiatedPrices[item.id] !== undefined ? negotiatedPrices[item.id] : item.price;
             // CRITICAL: Get buying price from product at time of sale
@@ -1960,6 +2407,8 @@ function processPayment(verifiedPayment){
         method:sale.method,
         cashier:sale.cashier,
         receiptNumber:sale.receiptNumber,
+        mpesaCheckoutRequestId:sale.mpesaCheckoutRequestId,
+        mpesaReceiptNumber:sale.mpesaReceiptNumber,
         customerId:sale.customerId||undefined,
         creditAmount:sale.creditAmount||0,
         negotiated:sale.negotiated||false,
@@ -2028,6 +2477,7 @@ function processPayment(verifiedPayment){
         updateProductGrid();
         updatePricingDashboard();
         document.getElementById('mpesaPrompt').classList.remove('show');
+        if(method==='mpesa') resetMpesaState();
     })
     .catch(e=>showToast('Error: '+e.message,'error'));
 }
@@ -2566,6 +3016,7 @@ function setupNav(){
 function initApp(){
     loadUsersFromStorage();
     loadPharmacySettings();
+    loadMpesaSettings();
     db.init().then(() => clearTransactionsForFreshInstall()).then(() => loadSampleData()).then(() => {
         loadProducts(); loadPatients(); loadCustomers(); loadProductSearch(); updateStats(); loadUsers(); loadLabTests(); setupNav(); updateProductGrid(); updatePricingDashboard();
         document.getElementById('productSearch').addEventListener('input',searchProducts);
@@ -2617,7 +3068,7 @@ window.searchDrugDatabase=searchDrugDatabase;window.addDrugToInventory=addDrugTo
 window.loadLedger=loadLedger;window.exportLedger=exportLedger;
 window.loadProfessionalAnalysis=loadProfessionalAnalysis;window.loadPharmacySettings=loadPharmacySettings;window.updatePharmacyDisplay=updatePharmacyDisplay;
 window.loadCreditDashboard=loadCreditDashboard;window.viewCustomerLedger=viewCustomerLedger;window.addPayment=addPayment;window.exportCreditReport=exportCreditReport;
-window.triggerMpesaSTK=triggerMpesaSTK;window.isAdmin=isAdmin;
+window.triggerMpesaSTK=triggerMpesaSTK;window.checkMpesaStatus=checkMpesaStatus;window.loginMpesa=loginMpesa;window.logoutMpesa=logoutMpesa;window.saveMpesaCredentials=saveMpesaCredentials;window.checkMpesaConnection=checkMpesaConnection;window.deleteMpesaCredentials=deleteMpesaCredentials;window.isAdmin=isAdmin;
 window.editSale=editSale;window.deleteSale=deleteSale;window.adjustCredit=adjustCredit;
 window.toggleNegotiation=toggleNegotiation;window.applyAllNegotiations=applyAllNegotiations;window.clearAllNegotiations=clearAllNegotiations;
 window.toggleBackdate=toggleBackdate;window.applyBackdate=applyBackdate;window.clearBackdate=clearBackdate;
@@ -2625,11 +3076,10 @@ window.toggleRevenueInsight=toggleRevenueInsight;window.updateRevenueInsight=upd
 window.updateNegotiatedPrice=updateNegotiatedPrice;
 
 document.getElementById('loginPassword').value = '';
-document.getElementById('loginUsername').value = '';
-
 window.addEventListener('load', function(){
     const splash = document.getElementById('splash');
     if(splash){setTimeout(()=>splash.classList.add('hidden'), 1000);}
+    restoreAppSession();
 });
 </script>
 </body>
