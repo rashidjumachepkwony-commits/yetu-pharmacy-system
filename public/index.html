@@ -746,7 +746,7 @@
       <div style="border-top:1px solid #f1f5f9;padding-top:14px;margin-top:14px;">
         <h3 style="font-size:14px;color:#0f172a;margin-bottom:8px;"><i class="fas fa-mobile-alt" style="color:#0b6e4f;"></i> Daraja M-Pesa</h3>
         <p style="font-size:12px;color:#64748b;margin-bottom:10px;">App and payment access share a server-authenticated session. Daraja credentials are sent over HTTPS and encrypted on the server, never saved in this browser or returned to the page. Sessions expire after 12 hours.</p>
-        <p style="font-size:12px;color:#64748b;margin-bottom:10px;">Customer STK Push uses the Buy Goods flow. Enter the Agent number, its linked Store/Till number, and the Lipa Na M-Pesa Online passkey issued for that Agent.</p>
+        <p style="font-size:12px;color:#64748b;margin-bottom:10px;">Customer STK Push uses the Buy Goods flow. Enter the production M-Pesa Express Business Shortcode, the Buy Goods Till for PartyB, and the matching Lipa na M-Pesa Online passkey.</p>
         <div id="mpesaSettingsStatus" class="mpesa-status show" role="status" aria-live="polite">Checking protected payment settings...</div>
         <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:10px 0;">
           <div class="form-group" style="margin:0;">
@@ -765,8 +765,8 @@
         </div>
         <div class="form-group"><label for="mpesaConsumerKey">Consumer Key</label><input id="mpesaConsumerKey" type="password" autocomplete="new-password" maxlength="512" placeholder="Enter to configure or rotate" disabled></div>
         <div class="form-group"><label for="mpesaConsumerSecret">Consumer Secret</label><input id="mpesaConsumerSecret" type="password" autocomplete="new-password" maxlength="512" placeholder="Enter to configure or rotate" disabled></div>
-        <div class="form-group"><label for="mpesaAgentNumber">Agent Number</label><input id="mpesaAgentNumber" type="text" autocomplete="off" maxlength="10" inputmode="numeric" value="4776548" disabled></div>
-        <div class="form-group"><label for="mpesaStoreNumber">Store Number / Buy Goods Till</label><input id="mpesaStoreNumber" type="text" autocomplete="off" maxlength="10" inputmode="numeric" value="5433892" disabled></div>
+        <div class="form-group"><label for="mpesaBusinessShortCode">M-Pesa Express Business Shortcode</label><input id="mpesaBusinessShortCode" type="text" autocomplete="off" maxlength="10" inputmode="numeric" value="5433892" disabled></div>
+        <div class="form-group"><label for="mpesaStoreNumber">Buy Goods Till (PartyB)</label><input id="mpesaStoreNumber" type="text" autocomplete="off" maxlength="10" inputmode="numeric" value="4776548" disabled></div>
         <div class="form-group"><label for="mpesaPasskey">Lipa Na M-Pesa Passkey</label><input id="mpesaPasskey" type="password" autocomplete="new-password" maxlength="512" placeholder="Enter to configure or rotate" disabled></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-success" id="saveMpesaCredentialsBtn" type="button" onclick="saveMpesaCredentials()" disabled><i class="fas fa-lock"></i> Verify and save credentials</button>
@@ -1276,7 +1276,7 @@ function setMpesaControls(role){
     document.getElementById('mpesaServerPassword').disabled = authenticated;
     document.getElementById('mpesaLoginBtn').hidden = authenticated;
     document.getElementById('mpesaLogoutBtn').hidden = !authenticated;
-    ['mpesaEnvironment', 'mpesaConsumerKey', 'mpesaConsumerSecret', 'mpesaAgentNumber', 'mpesaStoreNumber', 'mpesaPasskey', 'saveMpesaCredentialsBtn', 'deleteMpesaCredentialsBtn'].forEach(id => {
+    ['mpesaEnvironment', 'mpesaConsumerKey', 'mpesaConsumerSecret', 'mpesaBusinessShortCode', 'mpesaStoreNumber', 'mpesaPasskey', 'saveMpesaCredentialsBtn', 'deleteMpesaCredentialsBtn'].forEach(id => {
         document.getElementById(id).disabled = !isAdmin;
     });
     document.getElementById('checkMpesaConnectionBtn').disabled = !authenticated;
@@ -1311,7 +1311,7 @@ async function loadMpesaSettings(){
             document.getElementById('mpesaEnvironment').value = result.environment;
             setMpesaSettingsStatus('Signed in as ' + session.role + '. Daraja credentials are configured for ' + result.environment + '. Secret values are not readable here.', 'success');
         }else if(result.requiresUpdate){
-            setMpesaSettingsStatus('Update the saved Daraja credentials with the Agent and Store numbers before sending Buy Goods STK.', 'error');
+            setMpesaSettingsStatus('Update the saved Daraja credentials with the M-Pesa Express Business Shortcode and Buy Goods Till before sending Buy Goods STK.', 'error');
         }else{
             setMpesaSettingsStatus(session.role === 'admin'
                 ? 'Signed in as administrator. No Daraja credentials are configured; enter and verify them to save.'
@@ -1372,12 +1372,12 @@ async function saveMpesaCredentials(){
         environment: document.getElementById('mpesaEnvironment').value,
         consumerKey: document.getElementById('mpesaConsumerKey').value.trim(),
         consumerSecret: document.getElementById('mpesaConsumerSecret').value.trim(),
-        agentNumber: document.getElementById('mpesaAgentNumber').value.trim(),
+        businessShortCode: document.getElementById('mpesaBusinessShortCode').value.trim(),
         storeNumber: document.getElementById('mpesaStoreNumber').value.trim(),
         passkey: document.getElementById('mpesaPasskey').value.trim()
     };
     if(Object.values(credentials).some(value => !value)){
-        setMpesaSettingsStatus('Enter Consumer Key, Consumer Secret, Agent number, Store number, and passkey. Existing secrets are never displayed; re-enter them when rotating credentials.', 'error');
+        setMpesaSettingsStatus('Enter Consumer Key, Consumer Secret, Business Shortcode, Buy Goods Till, and passkey. Existing secrets are never displayed; re-enter them when rotating credentials.', 'error');
         return;
     }
 
@@ -1395,8 +1395,8 @@ async function saveMpesaCredentials(){
         if(!response.ok || !result.success) throw new Error(result.error || 'Daraja credential verification failed');
         document.getElementById('mpesaConsumerKey').value = '';
         document.getElementById('mpesaConsumerSecret').value = '';
-        document.getElementById('mpesaAgentNumber').value = '4776548';
-        document.getElementById('mpesaStoreNumber').value = '5433892';
+        document.getElementById('mpesaBusinessShortCode').value = '5433892';
+        document.getElementById('mpesaStoreNumber').value = '4776548';
         document.getElementById('mpesaPasskey').value = '';
         document.getElementById('deleteMpesaCredentialsBtn').disabled = false;
         setMpesaSettingsStatus('Daraja credentials verified and encrypted on the server for ' + result.environment + '.', 'success');

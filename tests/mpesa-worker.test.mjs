@@ -37,6 +37,22 @@ function createEnv() {
     };
 }
 
+async function storeEncryptedCredentials(env, credentials) {
+    const rawKey = Buffer.from(env.MPESA_CREDENTIALS_ENCRYPTION_KEY, 'base64url');
+    const key = await crypto.subtle.importKey('raw', rawKey, {name: 'AES-GCM'}, false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext = await crypto.subtle.encrypt({
+        name: 'AES-GCM',
+        iv,
+        additionalData: new TextEncoder().encode(CREDENTIALS_KEY)
+    }, key, new TextEncoder().encode(JSON.stringify(credentials)));
+    await env.PAYMENTS.put(CREDENTIALS_KEY, JSON.stringify({
+        version: 1,
+        iv: Buffer.from(iv).toString('base64url'),
+        ciphertext: Buffer.from(ciphertext).toString('base64url')
+    }));
+}
+
 function makeRequest(path, method, body, env, cookie, options) {
     const settings = options || {};
     return new Request((settings.host || APP_ORIGIN) + path, {
@@ -96,8 +112,8 @@ const darajaCredentials = {
     environment: 'production',
     consumerKey: 'mock-production-consumer-key',
     consumerSecret: 'mock-production-consumer-secret',
-    agentNumber: '4776548',
-    storeNumber: '5433892',
+    businessShortCode: '5433892',
+    storeNumber: '4776548',
     passkey: 'mock-production-passkey'
 };
 
@@ -170,7 +186,7 @@ test('staff sessions cannot save credentials', async () => {
     }
 });
 
-test('requires both Buy Goods agent and store numbers when saving credentials', async () => {
+test('requires both Business Shortcode and Buy Goods Till when saving credentials', async () => {
     const env = createEnv();
     const {cookie} = await signIn(env, ADMIN_PASSWORD);
     const mock = mockDaraja();
@@ -242,11 +258,11 @@ test('uses production Daraja for authorized STK requests and confirms callbacks'
         assert.deepEqual(started, {success: true, paymentId: 'checkout-test-id', status: 'pending'});
         assert.ok(mock.requests.some(url => url.origin === 'https://api.safaricom.co.ke' && url.pathname === '/mpesa/stkpush/v1/processrequest'));
         assert.equal(mock.stkPayloads[0].TransactionType, 'CustomerBuyGoodsOnline');
-        assert.equal(mock.stkPayloads[0].BusinessShortCode, darajaCredentials.agentNumber);
+        assert.equal(mock.stkPayloads[0].BusinessShortCode, darajaCredentials.businessShortCode);
         assert.equal(mock.stkPayloads[0].PartyB, darajaCredentials.storeNumber);
         assert.equal(
             mock.stkPayloads[0].Password,
-            Buffer.from(darajaCredentials.agentNumber + darajaCredentials.passkey + mock.stkPayloads[0].Timestamp).toString('base64')
+            Buffer.from(darajaCredentials.businessShortCode + darajaCredentials.passkey + mock.stkPayloads[0].Timestamp).toString('base64')
         );
         assert.equal(mock.requests.some(url => url.origin === 'https://sandbox.safaricom.co.ke'), false);
 
@@ -290,6 +306,35 @@ test('uses production Daraja for authorized STK requests and confirms callbacks'
             resultCode: 0,
             resultDescription: 'The service request is processed successfully.'
         });
+    } finally {
+        mock.restore();
+    }
+});
+
+test('maps legacy agent/store credentials to the supplied Business Shortcode and PartyB', async () => {
+    const env = createEnv();
+    const {cookie} = await signIn(env, STAFF_PASSWORD);
+    const legacyCredentials = Object.fromEntries(
+        Object.entries(darajaCredentials).filter(([name]) => name !== 'businessShortCode')
+    );
+    await storeEncryptedCredentials(env, {
+        ...legacyCredentials,
+        agentNumber: '4776548',
+        storeNumber: '5433892'
+    });
+    const mock = mockDaraja();
+    try {
+        const response = await worker.fetch(
+            makeRequest('/api/mpesa/stkpush', 'POST', {phoneNumber: '0712345678', amount: 85}, env, cookie),
+            env
+        );
+        assert.equal(response.status, 200);
+        assert.equal(mock.stkPayloads[0].BusinessShortCode, darajaCredentials.businessShortCode);
+        assert.equal(mock.stkPayloads[0].PartyB, darajaCredentials.storeNumber);
+        assert.equal(
+            mock.stkPayloads[0].Password,
+            Buffer.from(darajaCredentials.businessShortCode + darajaCredentials.passkey + mock.stkPayloads[0].Timestamp).toString('base64')
+        );
     } finally {
         mock.restore();
     }

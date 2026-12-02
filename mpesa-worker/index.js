@@ -135,7 +135,16 @@ async function decryptCredentials(env, encrypted) {
 async function getStoredCredentials(env) {
     if (!env.PAYMENTS) throw new Error('Payment storage is unavailable');
     const encrypted = await env.PAYMENTS.get(CREDENTIALS_KEY, {type: 'json'});
-    return encrypted ? decryptCredentials(env, encrypted) : null;
+    if (!encrypted) return null;
+    const credentials = await decryptCredentials(env, encrypted);
+    if (!credentials.businessShortCode && /^\d{3,10}$/.test(credentials.storeNumber || '')) {
+        const legacyAgentNumber = credentials.agentNumber;
+        credentials.businessShortCode = credentials.storeNumber;
+        if (/^\d{3,10}$/.test(legacyAgentNumber || '')) {
+            credentials.storeNumber = legacyAgentNumber;
+        }
+    }
+    return credentials;
 }
 
 function normalizePhone(value) {
@@ -198,14 +207,14 @@ function normalizeCredentialInput(value) {
         environment: value.environment,
         consumerKey: typeof value.consumerKey === 'string' ? value.consumerKey.trim() : '',
         consumerSecret: typeof value.consumerSecret === 'string' ? value.consumerSecret.trim() : '',
-        agentNumber: typeof value.agentNumber === 'string' ? value.agentNumber.trim() : '',
+        businessShortCode: typeof value.businessShortCode === 'string' ? value.businessShortCode.trim() : '',
         storeNumber: typeof value.storeNumber === 'string' ? value.storeNumber.trim() : '',
         passkey: typeof value.passkey === 'string' ? value.passkey.trim() : ''
     };
     if (!['production', 'sandbox'].includes(credentials.environment) ||
         credentials.consumerKey.length < 8 || credentials.consumerKey.length > 512 ||
         credentials.consumerSecret.length < 8 || credentials.consumerSecret.length > 512 ||
-        !/^\d{3,10}$/.test(credentials.agentNumber) ||
+        !/^\d{3,10}$/.test(credentials.businessShortCode) ||
         !/^\d{3,10}$/.test(credentials.storeNumber) ||
         credentials.passkey.length < 8 || credentials.passkey.length > 512) {
         return null;
@@ -217,7 +226,7 @@ async function handleCredentialStatus(env, origin) {
     try {
         const credentials = await getStoredCredentials(env);
         const configured = Boolean(credentials &&
-            /^\d{3,10}$/.test(credentials.agentNumber || '') &&
+            /^\d{3,10}$/.test(credentials.businessShortCode || '') &&
             /^\d{3,10}$/.test(credentials.storeNumber || ''));
         return jsonResponse({
             success: true,
@@ -237,7 +246,7 @@ async function handleCredentialSave(request, env, origin) {
     if (parsed.error) return jsonResponse({success: false, error: parsed.error}, 400, origin);
     const credentials = normalizeCredentialInput(parsed.value);
     if (!credentials) {
-        return jsonResponse({success: false, error: 'Enter a valid environment, Consumer Key, Consumer Secret, Agent number, Store number, and passkey'}, 400, origin);
+        return jsonResponse({success: false, error: 'Enter a valid environment, Consumer Key, Consumer Secret, Business Shortcode, Buy Goods Till, and passkey'}, 400, origin);
     }
 
     try {
@@ -276,16 +285,16 @@ async function handleStkPush(request, env, origin) {
     try {
         const credentials = await getStoredCredentials(env);
         if (!credentials) return jsonResponse({success: false, error: 'Configure and verify Daraja credentials in Settings first'}, 503, origin);
-        if (!/^\d{3,10}$/.test(credentials.agentNumber || '') ||
+        if (!/^\d{3,10}$/.test(credentials.businessShortCode || '') ||
             !/^\d{3,10}$/.test(credentials.storeNumber || '')) {
-            return jsonResponse({success: false, error: 'Update Daraja settings with the matching Agent and Store numbers before sending Buy Goods STK'}, 503, origin);
+            return jsonResponse({success: false, error: 'Update Daraja settings with the M-Pesa Express Business Shortcode and Buy Goods Till before sending Buy Goods STK'}, 503, origin);
         }
         const callbackSecret = String(env.MPESA_CALLBACK_SECRET || '');
         if (callbackSecret.length < 32) return jsonResponse({success: false, error: 'Payment callback configuration is incomplete'}, 503, origin);
 
         const accessToken = await getAccessToken(credentials);
         const timestamp = timestampInNairobi();
-        const password = btoa(credentials.agentNumber + credentials.passkey + timestamp);
+        const password = btoa(credentials.businessShortCode + credentials.passkey + timestamp);
         const response = await fetch(paymentOrigin(credentials.environment) + '/mpesa/stkpush/v1/processrequest', {
             method: 'POST',
             headers: {
@@ -293,7 +302,7 @@ async function handleStkPush(request, env, origin) {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                BusinessShortCode: credentials.agentNumber,
+                BusinessShortCode: credentials.businessShortCode,
                 Password: password,
                 Timestamp: timestamp,
                 TransactionType: 'CustomerBuyGoodsOnline',
